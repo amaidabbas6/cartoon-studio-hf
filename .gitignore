@@ -1,0 +1,24 @@
+# Secrets: your Hugging Face token lives here
+config.json
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Your videos, uploads and remakes (large and personal)
+output/
+uploads/
+remakes/
+reference_start_frame.jpg
+reference_end_frame.jpg
+
+# Your saved characters and logs
+characters.json
+*.log
+
+# Your own videos
+cartoon_videos/
+
+# Test files
+_test/

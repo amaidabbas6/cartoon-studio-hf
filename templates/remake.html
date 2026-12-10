@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartoon Studio HF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{% include "_icons.html" %}
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="/remake">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="5" y="16" width="30" height="19" rx="3.5" fill="#fff" stroke="#1e1a17" stroke-width="2.4"/>
+        <path d="M17 21.5v8l7-4z" fill="#ff5b3a" stroke="#1e1a17" stroke-width="1.8" stroke-linejoin="round"/>
+        <g transform="rotate(-16 5 16)"><rect x="5" y="9" width="30" height="7" rx="1.5" fill="#ffc83d" stroke="#1e1a17" stroke-width="2.4"/>
+          <path d="M12 9l-4 7M20 9l-4 7M28 9l-4 7M36 9l-4 7" stroke="#1e1a17" stroke-width="2.4"/></g>
+      </svg>
+      <span>Cartoon Studio <small class="hfmark">HF free</small></span>
+    </a>
+    <nav class="tabs">
+      <a href="/remake" class="on"><svg class="ic"><use href="#i-refresh"/></svg>Remake a video</a>
+    </nav>
+    <div class="topright">
+      <span class="pill" id="tokenPill"></span>
+      <button class="btn small" data-act="settings"><svg class="ic"><use href="#i-gear"/></svg>Settings</button>
+    </div>
+  </div>
+</header>
+
+<dialog id="settingsDlg">
+  <h2>Hugging Face settings</h2>
+  <p class="hint" style="margin:0 0 14px">The app works without an account. Hugging Face gives everyone some free GPU time each day;
+    with a free account and token you get more. A <b>Read</b> token is enough.</p>
+  <ol class="howto">
+    <li>Sign up free at <a href="https://huggingface.co/join" target="_blank" rel="noopener">huggingface.co/join</a></li>
+    <li>Open <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Settings → Access Tokens</a>, click <b>Create new token</b>, choose <b>Read</b></li>
+    <li>Paste it here and click Save</li>
+  </ol>
+  <div class="field"><label for="hfToken">Your token</label>
+    <input type="password" id="hfToken" placeholder="hf_..." autocomplete="off"></div>
+  <div class="acts" style="justify-content:flex-end;margin-top:16px">
+    <button class="btn ghost" data-act="closeSettings">Cancel</button>
+    <button class="btn primary" data-act="saveSettings">Save</button>
+  </div>
+</dialog>
+
+<div class="stepbar">
+  <div class="wrap stepbar-in">
+    <ol class="stepper" id="stepper"></ol>
+    <details class="menuwrap" id="recentsMenu">
+      <summary class="btn small"><svg class="ic"><use href="#i-folder"/></svg>My remakes</summary>
+      <div class="menu" id="recentsList"></div>
+    </details>
+  </div>
+</div>
+
+<main class="wrap layout">
+  <section class="panel stage">
+
+    <!-- 1. Original -------------------------------------------------------- -->
+    <div class="step" data-step="1">
+      <div id="s1new">
+        <h1>Which video do you want to remake?</h1>
+        <p class="lead">Give the app a short video you like. It studies the timing, layout and caption, so you can rebuild it with your own characters.</p>
+        <label class="drop" id="drop">
+          <input type="file" id="videoFile" accept="video/*" hidden>
+          <svg class="art" viewBox="0 0 96 96" aria-hidden="true">
+            <rect x="26" y="8" width="44" height="80" rx="9" fill="var(--panel)" stroke="var(--line)" stroke-width="3"/>
+            <rect x="31" y="19" width="34" height="23" rx="3" fill="var(--sun)" stroke="var(--line)" stroke-width="2.5"/>
+            <path d="M44 25.5v10l8.5-5z" fill="var(--coral)" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M48 77V55M40 63l8-8 8 8" fill="none" stroke="var(--coral)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M15 28l2.2 5.3 5.3 2.2-5.3 2.2L15 43l-2.2-5.3-5.3-2.2 5.3-2.2z" fill="var(--sun)" stroke="var(--line)" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M81 52l1.6 3.9 3.9 1.6-3.9 1.6L81 63l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="var(--coral)" stroke="var(--line)" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+          <strong>Drop a video here</strong>
+          <span>MP4 or MOV, ideally under a minute</span>
+          <span class="btn primary"><svg class="ic"><use href="#i-upload"/></svg>Choose a video</span>
+        </label>
+        <div class="busy hidden" id="s1busy">
+          <div class="bar"><i id="s1bar"></i></div>
+          <p id="s1msg">Uploading…</p>
+          <p class="hint">Usually 10–30 seconds. Keep this page open.</p>
+        </div>
+        <p class="err hidden" id="s1err"></p>
+        <h2 class="h2">Continue a remake</h2>
+        <div class="cards" id="recentCards"></div>
+      </div>
+
+      <div id="s1done" class="hidden">
+        <h1>Here's what we found</h1>
+        <p class="lead" id="s1lead"></p>
+        <div class="facts" id="facts"></div>
+        <div class="two">
+          <div id="capBox"></div>
+          <div><div class="label">Files for later steps</div><div class="downloads" id="downloads"></div>
+            <p class="hint">You'll also find these on the cards where you need them.</p></div>
+        </div>
+        <h2 class="h2">Key moments</h2>
+        <p class="hint" style="margin:-6px 0 10px">Click one to see it in the preview.</p>
+        <div class="strip" id="strip"></div>
+        <p class="hint">Not the right video? <button class="link" data-act="new">Choose another video</button></p>
+      </div>
+    </div>
+
+    <!-- 2. Characters ------------------------------------------------------ -->
+    <div class="step hidden" data-step="2">
+      <h1>Who stars in your version?</h1>
+      <p class="lead">Describe your new characters. Use the same ones in every video so viewers start to recognise them.</p>
+      <div class="sets" id="sets"></div>
+      <div class="chargrid" id="chars"></div>
+      <button class="btn small" data-act="addChar" id="addChar"><svg class="ic"><use href="#i-plus"/></svg>Add character</button>
+      <div class="field" style="margin-top:26px">
+        <label for="setting">Where does it happen?</label>
+        <input type="text" id="setting" placeholder="e.g. a cozy bedroom with fairy lights, warm evening light">
+        <div class="chips" id="settingChips"></div>
+        <p class="hint">A different place from the original makes your video look new.</p>
+      </div>
+      <div class="field">
+        <label for="style">Art style</label>
+        <div class="seg" id="styleSeg" style="margin-bottom:10px"></div>
+        <input type="text" id="style">
+      </div>
+      <details class="adv">
+        <summary><svg class="ic"><use href="#i-chev"/></svg>Advanced</summary>
+        <div class="field"><label for="negative">Things the AI should avoid</label><input type="text" id="negative"></div>
+      </details>
+    </div>
+
+    <!-- 3. Story ----------------------------------------------------------- -->
+    <div class="step hidden" data-step="3">
+      <h1>What happens in the video?</h1>
+      <p class="lead">Let a free AI watch the original and write the story for your new characters. You can also type it yourself.</p>
+      <div class="helper">
+        <div class="helper-head"><svg class="ic"><use href="#i-wand"/></svg>Free AI helper</div>
+        <div class="hstep"><span class="num">1</span><div>
+          <b>Copy the instructions</b>
+          <p>They already include your characters and the video's exact timing.</p>
+          <button class="btn primary small" data-act="copyHelper"><svg class="ic"><use href="#i-copy"/></svg>Copy instructions</button>
+        </div></div>
+        <div class="hstep"><span class="num">2</span><div>
+          <b>Ask Gemini</b>
+          <p>Open Gemini, attach the original video, paste the instructions and send. In ChatGPT, attach the frame sheet instead.</p>
+          <div class="acts">
+            <a class="btn small" href="https://gemini.google.com" target="_blank" rel="noopener">Open Gemini<svg class="ic"><use href="#i-external"/></svg></a>
+            <a class="btn small ghost" href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT<svg class="ic"><use href="#i-external"/></svg></a>
+            <a class="btn small ghost" id="sheetLink" download>Frame sheet<svg class="ic"><use href="#i-download"/></svg></a>
+          </div>
+        </div></div>
+        <div class="hstep"><span class="num">3</span><div>
+          <b>Paste its answer here</b>
+          <p>It fills in the story below by itself.</p>
+          <textarea id="aiAnswer" rows="3" placeholder="Paste the whole answer from Gemini or ChatGPT"></textarea>
+          <p id="fillMsg" class="hidden"></p>
+        </div></div>
+      </div>
+
+      <h2 class="h2">The story</h2>
+      <div class="frame"><img id="startImg" alt="First frame of the original"><div>
+        <label for="start">First frame</label>
+        <textarea id="start" rows="3" placeholder="Where are your characters, how do they pose and look?"></textarea></div></div>
+      <div class="frame"><img id="endImg" alt="Last frame of the original"><div>
+        <label for="end">Last frame</label>
+        <textarea id="end" rows="3" placeholder="How does the video end?"></textarea></div></div>
+      <div class="field"><label for="camera">Camera</label>
+        <input type="text" id="camera" placeholder="e.g. still, then slowly moves closer"></div>
+      <div class="label">Beats, in order</div>
+      <p class="hint" style="margin:-2px 0 10px">Each beat is a few seconds of the original. Click a picture to see that moment.</p>
+      <div class="beats" id="beats"></div>
+      <button class="btn small" data-act="addBeat"><svg class="ic"><use href="#i-plus"/></svg>Add beat</button>
+    </div>
+
+    <!-- 4. Make clips ------------------------------------------------------ -->
+    <div class="step hidden" data-step="4">
+      <h1>Make your pictures and clips</h1>
+      <p class="lead">Make the two pictures in ChatGPT or Gemini and add them here. Then the app makes every clip for free on Hugging Face.</p>
+      <div class="progress"><div class="bar teal"><i id="doneBar"></i></div><span id="doneTxt"></span></div>
+      <div class="inline">
+        <label for="engine">Video model</label>
+        <select id="engine"></select>
+      </div>
+      <div class="inline">
+        <label for="parts">Number of clips</label>
+        <select id="parts">
+          <option value="auto">Automatic</option>
+          <option value="1">1 clip</option><option value="2">2 clips</option>
+          <option value="3">3 clips</option><option value="4">4 clips</option>
+          <option value="5">5 clips</option><option value="6">6 clips</option>
+          <option value="7">7 clips</option><option value="8">8 clips</option>
+          <option value="9">9 clips</option><option value="10">10 clips</option>
+          <option value="11">11 clips</option><option value="12">12 clips</option>
+        </select>
+      </div>
+      <p class="hint" id="partsHint" style="margin:-8px 0 14px"></p>
+      <div class="acts" style="margin-bottom:20px">
+        <button class="btn primary" data-act="makeAll" id="makeAllBtn"><svg class="ic"><use href="#i-wand"/></svg>Make all clips</button>
+        <span class="hint" id="makeAllHint" style="margin:0"></span>
+      </div>
+      <div id="tasks"></div>
+    </div>
+
+    <!-- 5. Finish ---------------------------------------------------------- -->
+    <div class="step hidden" data-step="5">
+      <h1>Put it all together</h1>
+      <p class="lead">Your clips from step 4 are already here. The app copies the original's layout, length and caption position for you.</p>
+      <div class="slots" id="slots"></div>
+
+      <div class="field">
+        <label for="caption">Caption</label>
+        <textarea id="caption" rows="2" placeholder="POV: …"></textarea>
+        <div class="emojis" id="emojis"></div>
+        <p class="hint">Write it in your own words rather than copying the original.</p>
+      </div>
+      <div class="field">
+        <div class="label">Sound</div>
+        <div class="seg" id="soundSeg">
+          <button data-act="sound" data-v="none">No sound</button>
+          <button data-act="sound" data-v="original">Original sound</button>
+          <button data-act="sound" data-v="music">My music</button>
+        </div>
+        <p class="hint" id="soundHint"></p>
+        <div id="musicBox" class="hidden" style="margin-top:10px"><input type="file" id="music" accept="audio/*"></div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="match"><span class="sw"></span><span id="matchLbl">Match the original's length</span></label>
+      <label class="toggle"><input type="checkbox" id="keep"><span class="sw"></span>Keep my clips' own sound too</label>
+      <details class="adv">
+        <summary><svg class="ic"><use href="#i-chev"/></svg>More options</summary>
+        <div class="row">
+          <div class="field"><label for="capsize">Caption size <span class="rangeval" id="capsizeVal"></span></label>
+            <input type="range" id="capsize" min="34" max="90" step="1"></div>
+          <div class="field" style="flex:0 0 auto"><label for="capcolor">Caption colour</label><input type="color" id="capcolor"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="layout">Layout</label>
+            <select id="layout">
+              <option value="same">Same as the original</option>
+              <option value="letterbox">Black bars, centred</option>
+              <option value="fill">Fill the whole screen</option>
+            </select></div>
+          <div class="field"><label for="volume">Sound volume <span class="rangeval" id="volumeVal"></span></label>
+            <input type="range" id="volume" min="0" max="1" step="0.05"></div>
+        </div>
+      </details>
+      <button class="btn primary big" data-act="make" id="go"><svg class="ic"><use href="#i-film"/></svg>Make my video</button>
+      <p class="err hidden" id="rerr"></p>
+      <div class="render hidden" id="renderBox">
+        <div class="bar"><i id="rbar"></i></div>
+        <p id="rmsg">Starting…</p>
+        <details><summary>Show details</summary><div class="log" id="rlog"></div></details>
+      </div>
+      <div class="success hidden" id="doneBox">
+        <h3>Your video is ready</h3>
+        <p>It's saved in the app's output folder, too.</p>
+        <div class="acts">
+          <a class="btn primary" id="dlBtn" download><svg class="ic"><use href="#i-download"/></svg>Download video</a>
+          <button class="btn" data-act="reveal"><svg class="ic"><use href="#i-folder"/></svg>Show in folder</button>
+          <button class="btn ghost" data-act="new">Remake another video</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="stepnav hidden" id="stepnav">
+      <button class="btn" data-act="back" id="backBtn"><svg class="ic"><use href="#i-left"/></svg>Back</button>
+      <span class="grow"></span>
+      <button class="btn primary" data-act="next" id="nextBtn"><span id="nextLbl">Next</span><svg class="ic"><use href="#i-right"/></svg></button>
+    </nav>
+  </section>
+
+  <aside class="preview">
+    <div class="phone"><div class="screen" id="screen"></div></div>
+    <p class="pcap" id="pcap"></p>
+  </aside>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const DEFAULT_STYLE = "3D Pixar-style animation, cute and expressive characters, soft warm cinematic lighting, highly detailed";
+const DEFAULT_NEG = "blurry, distorted faces, extra limbs, deformed hands, text, watermark, low quality";
+const STYLES = [
+  ["Pixar-style 3D", DEFAULT_STYLE],
+  ["2D cartoon", "2D hand-drawn cartoon animation, bold clean outlines, bright flat colours, expressive faces"],
+  ["Anime", "Japanese anime style, soft cel shading, big expressive eyes, detailed painted background"],
+  ["Claymation", "stop-motion claymation, handmade clay characters with soft texture, warm studio lighting"],
+];
+const PLACES = [
+  ["Cozy bedroom", "a cozy bedroom with a soft blue blanket and fairy lights, warm evening light"],
+  ["Sunny park", "a park bench under green trees with flowers around, soft afternoon sunlight"],
+  ["Kitchen", "a bright kitchen with wooden counters and a big window, morning light"],
+  ["Beach", "a sandy beach at sunset with gentle waves, golden light"],
+  ["Snowy cabin", "a log cabin by a crackling fireplace, snow outside the window, warm light"],
+  ["Classroom", "a colourful classroom with little desks and a chalkboard, daylight"],
+];
+const EMOJIS = ["😂", "❤️", "😤", "🥺", "😍", "😭", "✨", "🙈", "💔", "😅"];
+const STEPS = ["Original", "Characters", "Story", "Make clips", "Finish"];
+const LETTERS = "ABCD", BADGES = ["var(--coral)", "var(--teal)", "var(--sun)", "var(--plum)"];
+const FIELDS = ["setting", "style", "negative", "start", "end", "camera", "engine", "parts", "caption", "capsize", "capcolor", "layout", "volume"];
+const FINISH = ["caption", "capsize", "capcolor", "layout", "volume"];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fmt = t => (+t).toFixed(1);
+const cap1 = s => (s = String(s || "").trim()) ? s[0].toUpperCase() + s.slice(1) : s;
+const low1 = s => (s = String(s || "").trim()) && !/^[A-Z]{2}/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
+const sentence = s => (s = String(s || "").trim().replace(/[.\s]+$/, "")) ? s + "." : "";
+const clone = o => JSON.parse(JSON.stringify(o));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const icon = n => `<svg class="ic"><use href="#i-${n}"/></svg>`;
+const setBar = (id, pct) => { $(id).style.width = Math.max(0, Math.min(100, pct)) + "%"; };
+
+const ORIG = document.createElement("video");
+ORIG.controls = true; ORIG.playsInline = true; ORIG.preload = "metadata";
+
+let A = null, S = null, cur = 1, PROMPTS = [], CLIPS = [], INFO = [], RESULT = null;
+let RECENTS = [], SETS = {}, lastLook = null, saveTimer = null, toastTimer = null;
+let ENGINES = {}, MADE = {pictures: {}, clips: {}}, HFJOBS = {}, MAKING_ALL = false;
+
+// ------------------------------------------------------------------ state
+function captionSizeHint() {
+  const c = A.layout.caption;   // the original caption's height, assuming two lines
+  return c ? Math.round(Math.min(80, Math.max(40, (c.bottom - c.top) * 1920 / 2.1))) : 56;
+}
+// The Hugging Face video model (engine). Remembered across remakes.
+function savedEngine() {
+  const v = localStorage.getItem("engine");
+  return v && (!Object.keys(ENGINES).length || ENGINES[v]) ? v : "ltx";
+}
+const engMax = () => (ENGINES[S.engine] || {max: 5}).max;
+function blankState() {
+  const p = lastLook;
+  return {
+    step: 1, done: {},
+    chars: p ? clone(p.chars) : [{name: "", role: "", look: ""}, {name: "", role: "", look: ""}],
+    setting: p ? p.setting : "", style: p ? p.style : DEFAULT_STYLE, negative: p ? p.negative : DEFAULT_NEG,
+    start: "", end: "", camera: "", engine: savedEngine(), parts: "auto", caption: "",
+    beats: A.beats.map(b => ({start: b.start, end: b.end, text: ""})),
+    capsize: String(captionSizeHint()), capcolor: "#ffffff", layout: "same", sound: "none", volume: "1", match: true, keep: false,
+  };
+}
+function normalise() {
+  S.chars = (S.chars && S.chars.length ? S.chars : [{}]).map(c => ({name: c.name || "", role: c.role || "", look: c.look || ""}));
+  S.beats = (S.beats || []).map(b => ({start: +b.start || 0, end: +b.end || 0, text: b.text || ""}));
+  S.done = S.done || {};
+  if (!ENGINES[S.engine]) S.engine = savedEngine();
+  delete S.maxclip;
+  if (!/^#[0-9a-f]{6}$/i.test(S.capcolor || "")) S.capcolor = "#ffffff";
+}
+function save() {
+  if (!A) return;
+  clearTimeout(saveTimer);
+  const id = A.id, body = JSON.stringify(S);
+  saveTimer = setTimeout(() => fetch(`/api/remake/${id}/state`, {method: "POST", headers: {"Content-Type": "application/json"}, body}), 500);
+}
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+}
+async function copyText(text, msg) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  toast(msg || "Copied");
+}
+
+// ------------------------------------------------------------------ navigation
+function go(step) {
+  if (!A) step = 1;
+  cur = step;
+  if (S) { S.step = step; save(); }
+  document.querySelectorAll(".step").forEach(el => el.classList.toggle("hidden", +el.dataset.step !== step));
+  $("s1new").classList.toggle("hidden", !!A);
+  $("s1done").classList.toggle("hidden", !A);
+  if (A && step === 3) renderBeats();
+  if (A && step === 4) renderTasks();
+  if (A && step === 5) { renderSlots(); renderSound(); loadMadeClips(); }
+  renderStepper(); renderNav(); renderPreview();
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+function renderStepper() {
+  $("stepper").innerHTML = STEPS.map((name, i) => {
+    const k = i + 1, st = k === cur ? "on" : (A && k < cur ? "done" : "");
+    return `<li class="${st}"><button data-act="go" data-step="${k}" ${!A && k > 1 ? "disabled" : ""} aria-current="${k === cur ? "step" : "false"}">
+      <span class="dot">${st === "done" ? icon("check") : k}</span><span class="lbl">${name}</span></button></li>`;
+  }).join("");
+}
+function renderNav() {
+  $("stepnav").classList.toggle("hidden", !A);
+  $("backBtn").classList.toggle("invisible", cur === 1);
+  $("nextBtn").classList.toggle("hidden", cur === 5);
+  $("nextLbl").textContent = {1: "Next: characters", 2: "Next: the story", 3: "Next: make clips", 4: "Next: finish"}[cur] || "Next";
+}
+
+// ------------------------------------------------------------------ remakes list
+function niceDate(s) {
+  const d = new Date(String(s).replace(" ", "T"));
+  return isNaN(d) ? s : d.toLocaleDateString(undefined, {day: "numeric", month: "short"});
+}
+async function loadRecents() {
+  RECENTS = await fetch("/api/remake/list").then(r => r.json()).catch(() => []);
+  $("recentCards").innerHTML = RECENTS.length ? RECENTS.map(x => `
+    <div class="rcard" tabindex="0" role="button" data-act="open" data-id="${esc(x.id)}" aria-label="Open ${esc(x.name)}">
+      <img src="/remakes/${esc(x.id)}/start.jpg" alt="" loading="lazy">
+      <div class="meta"><b>${esc(x.name)}</b><span>${fmt(x.duration)} s · step ${+x.step || 1} of 5 · ${esc(niceDate(x.created))}</span></div>
+      <button class="icon-btn del" data-act="del" data-id="${esc(x.id)}" title="Delete" aria-label="Delete ${esc(x.name)}">${icon("trash")}</button>
+    </div>`).join("") : `<div class="empty">Your remakes will appear here.</div>`;
+  $("recentsList").innerHTML = `<button class="mitem" data-act="new"><span class="newic">${icon("plus")}</span><div><b>New remake</b><span>Start from another video</span></div></button>` +
+    RECENTS.map(x => `<button class="mitem" data-act="open" data-id="${esc(x.id)}"><img src="/remakes/${esc(x.id)}/start.jpg" alt="">
+      <div><b>${esc(x.name)}</b><span>${fmt(x.duration)} s · step ${+x.step || 1} of 5</span></div></button>`).join("");
+}
+async function openRemake(id) {
+  const r = await fetch("/api/remake/" + id).then(r => r.json()).catch(() => ({error: "Couldn't open it."}));
+  if (r.error) return toast(r.error);
+  if (S) lastLook = S;
+  A = r.analysis;
+  S = Object.assign(blankState(), r.state || {});
+  normalise();
+  CLIPS.forEach((_, i) => INFO[i] && URL.revokeObjectURL(INFO[i].url));
+  CLIPS = []; INFO = []; RESULT = null; HFJOBS = {};
+  MADE = await fetch(`/api/remake/${A.id}/made`).then(r => r.json()).catch(() => ({pictures: {}, clips: {}}));
+  localStorage.setItem("lastRemake", A.id);
+  $("recentsMenu").open = false;
+  $("s1busy").classList.add("hidden"); $("drop").classList.remove("hidden"); $("s1err").classList.add("hidden");
+  $("doneBox").classList.add("hidden"); $("rerr").classList.add("hidden"); $("aiAnswer").value = ""; $("fillMsg").classList.add("hidden");
+  renderOriginal(); renderForm();
+  go(r.state ? (+S.step || 1) : 1);
+}
+function newRemake() {
+  if (S) lastLook = S;
+  A = null; S = null; RESULT = null;
+  localStorage.removeItem("lastRemake");
+  $("recentsMenu").open = false;
+  ORIG.pause(); ORIG.removeAttribute("src");
+  go(1);
+}
+async function deleteRemake(id) {
+  const x = RECENTS.find(r => r.id === id);
+  if (!confirm(`Delete "${x ? x.name : "this remake"}"? Videos you already made stay in the output folder.`)) return;
+  await fetch(`/api/remake/${id}/delete`, {method: "POST"});
+  if (A && A.id === id) newRemake();
+  await loadRecents();
+  toast("Deleted");
+}
+
+// ------------------------------------------------------------------ step 1
+function pickFile(f) {
+  if (!f) return;
+  if (!/^video\//.test(f.type) && !/\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(f.name))
+    return s1error("That file isn't a video. Choose an MP4 or MOV file.");
+  $("s1err").classList.add("hidden"); $("drop").classList.add("hidden"); $("s1busy").classList.remove("hidden");
+  setBar("s1bar", 2); $("s1msg").textContent = "Uploading the video…";
+  const fd = new FormData();
+  fd.append("video", f);
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/api/remake/analyze");
+  xhr.upload.onprogress = e => {
+    if (!e.lengthComputable) return;
+    const p = e.loaded / e.total;
+    setBar("s1bar", 2 + p * 23); $("s1msg").textContent = `Uploading the video… ${Math.round(p * 100)}%`;
+  };
+  xhr.onload = () => {
+    let r = {};
+    try { r = JSON.parse(xhr.responseText); } catch {}
+    if (!r.job_id) return s1error(r.error || "The app couldn't take that video.");
+    pollAnalysis(r.job_id);
+  };
+  xhr.onerror = () => s1error("Couldn't reach the app. Is its black window still open?");
+  xhr.send(fd);
+}
+async function pollAnalysis(job) {
+  for (;;) {
+    await sleep(600);
+    let j;
+    try { j = await fetch("/api/status/" + job).then(r => r.json()); } catch { continue; }
+    if (j.pct != null) setBar("s1bar", 25 + j.pct * 0.75);
+    if (j.progress) $("s1msg").textContent = j.progress + "…";
+    if (j.status === "done") { await loadRecents(); return openRemake(j.result); }
+    if (j.status !== "running") return s1error(j.error || "Couldn't study this video. Try another file.");
+  }
+}
+function s1error(msg) {
+  $("s1busy").classList.add("hidden"); $("drop").classList.remove("hidden");
+  $("s1err").textContent = msg; $("s1err").classList.remove("hidden"); $("videoFile").value = "";
+}
+function renderOriginal() {
+  const base = `/remakes/${A.id}/`, L = A.layout, shots = A.shots.length;
+  $("s1lead").textContent = `A ${fmt(A.duration)}-second video ${shots === 1 ? "in one continuous shot" : `with ${shots} shots`}` +
+    (L.type === "letterbox" ? ", shown in the middle with black bars" : ", filling the whole screen") +
+    (L.caption ? `, and a caption ${L.caption.pos} the picture.` : ".");
+  const facts = [["Length", fmt(A.duration) + " s", 1], ["Shots", String(shots)],
+    ["Big moment", A.action_moments.length ? A.action_moments.map(t => fmt(t) + " s").join(", ") : "None"],
+    ["Caption", L.caption ? cap1(L.caption.pos) : "None found"], ["Sound", A.has_audio ? "Yes" : "No"]];
+  $("facts").innerHTML = facts.map(([k, v, hl]) => `<div class="fact${hl ? " hl" : ""}"><b>${esc(v)}</b><span>${k}</span></div>`).join("");
+  $("capBox").innerHTML = `<div class="label">Original caption</div>` + (A.files.caption
+    ? `<img class="capimg" src="${base + A.files.caption}" alt="The original caption">`
+    : `<p class="hint">No caption found in the black bars. It may be on the picture itself.</p>`);
+  const stem = (A.name || "original").replace(/\.[^.]+$/, "");
+  const dl = [["start", "First frame", "start_frame.jpg", "image"], ["end", "Last frame", "end_frame.jpg", "image"],
+              ["sheet", "Frame sheet", "frame_sheet.jpg", "film"], ["sound", "Sound", "sound.m4a", "music"]];
+  $("downloads").innerHTML = dl.filter(([k]) => A.files[k]).map(([k, label, fn, ic]) =>
+    `<a class="btn small" href="${base + A.files[k]}" download="${esc(stem)}_${fn}">${icon(ic)}${label}</a>`).join("");
+  $("strip").innerHTML = A.keyframes.map(k =>
+    `<button data-act="seek" data-t="${k.t}"><img src="${base + k.file}" alt="Frame at ${fmt(k.t)} seconds" loading="lazy">${fmt(k.t)} s</button>`).join("");
+  $("sheetLink").href = base + A.files.sheet;
+  $("sheetLink").download = stem + "_frame_sheet.jpg";
+  $("matchLbl").textContent = `Match the original's length (${fmt(A.duration)} s)`;
+  ORIG.src = base + A.original;
+  delete $("screen").dataset.mode;
+}
+function seek(t) {
+  if (!A) return;
+  if (cur === 5) { toast("The preview shows your new video on this step"); return; }
+  ORIG.pause(); ORIG.currentTime = +t;
+  if (window.innerWidth <= 980) $("screen").scrollIntoView({behavior: "smooth", block: "center"});
+}
+
+// ------------------------------------------------------------------ step 2
+function renderForm() {
+  FIELDS.forEach(k => { $(k).value = S[k] ?? ""; });
+  $("match").checked = !!S.match; $("keep").checked = !!S.keep;
+  $("capsizeVal").textContent = S.capsize; $("volumeVal").textContent = Math.round(S.volume * 100) + "%";
+  renderChars(); renderSets(); renderChips(); renderStyleSeg(); renderBeats(); renderSound();
+}
+function renderChars() {
+  $("chars").innerHTML = S.chars.map((c, i) => `
+    <div class="char">
+      <div class="char-head">
+        <span class="badge" style="background:${BADGES[i]}">${LETTERS[i]}</span>
+        <input type="text" data-i="${i}" data-f="name" value="${esc(c.name)}" placeholder="Name, e.g. the white kitten" aria-label="Character ${LETTERS[i]} name">
+        ${S.chars.length > 1 ? `<button class="icon-btn" data-act="rmChar" data-i="${i}" title="Remove character">${icon("x")}</button>` : ""}
+      </div>
+      <label for="role${i}">Takes the place of</label>
+      <input type="text" id="role${i}" data-i="${i}" data-f="role" value="${esc(c.role)}" placeholder="e.g. the girl on the left">
+      <label for="look${i}">Looks like</label>
+      <textarea id="look${i}" rows="3" data-i="${i}" data-f="look" placeholder="Animal or person, colours, clothes, one signature item">${esc(c.look)}</textarea>
+    </div>`).join("");
+  $("chars").querySelectorAll("[data-f]").forEach(el => el.addEventListener("input", () => {
+    S.chars[+el.dataset.i][el.dataset.f] = el.value; save();
+  }));
+  $("addChar").classList.toggle("hidden", S.chars.length >= LETTERS.length);
+}
+function renderSets() {
+  const names = Object.keys(SETS);
+  $("sets").innerHTML = `<span class="label">Saved characters</span>` +
+    (names.length ? names.map(n => `<button class="chip" data-act="loadSet" data-name="${esc(n)}">${esc(n)}</button>`).join("")
+                  : `<span class="hint" style="margin:0">None yet. Save these when you're happy with them.</span>`) +
+    `<button class="btn small" data-act="saveSet">${icon("plus")}Save these</button>`;
+}
+function renderChips() {
+  $("settingChips").innerHTML = PLACES.map(([label, v], i) =>
+    `<button class="chip${S.setting === v ? " on" : ""}" data-act="place" data-i="${i}">${label}</button>`).join("");
+}
+function renderStyleSeg() {
+  $("styleSeg").innerHTML = STYLES.map(([label, v], i) =>
+    `<button data-act="style" data-i="${i}" class="${S.style === v ? "on" : ""}">${label}</button>`).join("");
+}
+async function loadSets() {
+  SETS = await fetch("/api/characters").then(r => r.json()).catch(() => ({}));
+  if (S) renderSets();
+}
+async function saveSet() {
+  const name = (prompt("Give these characters a name (e.g. Kitten couple):") || "").trim();
+  if (!name) return;
+  const data = {chars: S.chars, setting: S.setting, style: S.style, negative: S.negative};
+  SETS = await fetch("/api/characters", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({name, data})}).then(r => r.json());
+  renderSets(); toast(`Saved "${name}"`);
+}
+
+// ------------------------------------------------------------------ step 3
+function nearestFrame(t) {
+  return A.keyframes.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a, A.keyframes[0]);
+}
+function renderBeats() {
+  const base = `/remakes/${A.id}/`;
+  $("startImg").src = base + A.files.start;
+  $("endImg").src = base + A.files.end;
+  $("beats").innerHTML = S.beats.map((b, i) => `
+    <div class="beat">
+      <button class="bthumb" data-act="seek" data-t="${b.start}" title="Show this moment">
+        <img src="${base + nearestFrame(b.start + 0.3).file}" alt=""><span>${fmt(b.start)}–${fmt(b.end)} s</span></button>
+      <div>
+        <div class="btimes"><input type="number" step="0.1" min="0" data-i="${i}" data-f="start" value="${fmt(b.start)}" aria-label="Beat ${i + 1} starts at">
+          to <input type="number" step="0.1" min="0" data-i="${i}" data-f="end" value="${fmt(b.end)}" aria-label="Beat ${i + 1} ends at"> seconds</div>
+        <textarea rows="2" data-i="${i}" data-f="text" placeholder="What happens? Use your characters' names." aria-label="Beat ${i + 1}">${esc(b.text)}</textarea>
+      </div>
+      <button class="icon-btn" data-act="rmBeat" data-i="${i}" title="Remove beat">${icon("x")}</button>
+    </div>`).join("");
+  $("beats").querySelectorAll("[data-f]").forEach(el => {
+    el.addEventListener("input", () => {
+      const b = S.beats[+el.dataset.i];
+      b[el.dataset.f] = el.dataset.f === "text" ? el.value : (parseFloat(el.value) || 0);
+      save();
+    });
+    if (el.type === "number") el.addEventListener("change", renderBeats);
+  });
+}
+function helperPrompt() {
+  const L = A.layout;
+  const shots = A.shots.length === 1 ? "One continuous shot (no cuts)"
+    : `${A.shots.length} shots: ` + A.shots.map(s => `${fmt(s.start)}-${fmt(s.end)}s`).join(", ");
+  const moves = A.action_moments.length ? A.action_moments.map(t => fmt(t) + "s").join(", ") : "no single big movement";
+  const layout = L.type === "letterbox"
+    ? "a widescreen clip in the middle of a vertical video with black bars" + (L.caption ? `, caption ${L.caption.pos} it` : "")
+    : "a full-screen vertical video";
+  const chars = S.chars.filter(c => c.name.trim() || c.look.trim()).map((c, i) =>
+    `- ${LETTERS[i]}: ${c.name.trim() || "(no name)"}${c.role.trim() ? ` (replaces ${c.role.trim()})` : ""}: ${c.look.trim() || "(look not given)"}`)
+    .join("\n") || "- (I haven't described them yet: suggest cute new characters that fit the same roles)";
+  return `I'm remaking a short video with NEW characters. I attached the original video (or a sheet of numbered frames with timestamps).
+
+Facts about the original, measured by software:
+- Length: ${fmt(A.duration)} s
+- ${shots}
+- Biggest movement around: ${moves}
+- Layout: ${layout}
+
+Replace the original characters with these new ones (same roles, same actions):
+${chars}
+New setting: ${S.setting.trim() || "(similar kind of place, but change it a little)"}
+Style: ${S.style.trim()}
+
+Keep the same story, actions, emotions, timing and camera, but describe ONLY the new characters and the new setting, never the original ones.
+In every BEAT, call the characters by their names (not just "he" or "she"), because each line may be used on its own.
+Reply ONLY in this exact format, with nothing before or after it:
+
+START FRAME: <the first frame with the new characters: positions, poses, expressions, camera angle>
+END FRAME: <the last frame, the same way>
+CAMERA: <camera movement, e.g. static, slow push-in>
+${S.beats.map(b => `BEAT ${fmt(b.start)}-${fmt(b.end)}: <what happens, using the new characters' names>`).join("\n")}
+CAPTION: <a new caption with the same meaning as the original's but different words, plus 1-2 emojis>`;
+}
+function fillFromAnswer() {
+  const txt = $("aiAnswer").value.replace(/\*\*/g, "").replace(/\r/g, "");
+  const msg = $("fillMsg");
+  if (!txt.trim()) return;
+  const get = key => {
+    const m = txt.match(new RegExp("^[\\s>#*-]*" + key + "\\s*[:：]\\s*(.+)$", "im"));
+    return m ? m[1].trim() : "";
+  };
+  const beats = [], re = /^[\s>#*-]*beat\s*\(?\s*([\d.]+)\s*s?\s*(?:-|–|—|to)\s*([\d.]+)\s*s?\s*\)?\s*[:：]\s*(.+)$/gim;
+  let m;
+  while ((m = re.exec(txt))) beats.push({start: +m[1], end: +m[2], text: m[3].trim()});
+  const found = [];
+  const set = (k, v, label) => { if (v) { S[k] = v; $(k).value = v; found.push(label); } };
+  set("start", get("start frame"), "first frame");
+  set("end", get("end frame"), "last frame");
+  set("camera", get("camera"), "camera");
+  set("caption", get("caption"), "caption");
+  if (beats.length) { S.beats = beats; found.push(`${beats.length} beats`); renderBeats(); }
+  msg.classList.remove("hidden");
+  if (!found.length) {
+    msg.className = "bad-msg";
+    msg.textContent = "That doesn't look like the AI's answer. Ask it to reply in the exact format, then paste again.";
+    return;
+  }
+  msg.className = "ok-msg";
+  msg.textContent = "Filled in: " + found.join(", ") + ". Check them below.";
+  save(); toast("Story filled in");
+}
+
+// ------------------------------------------------------------------ step 4
+function charsText() {
+  return S.chars.filter(c => c.name.trim() || c.look.trim())
+    .map(c => sentence(c.name.trim() ? `${cap1(c.name)}: ${c.look.trim()}` : c.look)).join(" ");
+}
+function clipShape() {
+  const L = A.layout;
+  if (L.type !== "letterbox") return "9:16";
+  const r = A.width / ((L.bottom - L.top) * A.height);
+  return r >= 1.4 ? "16:9" : r <= 0.75 ? "9:16" : "1:1";
+}
+function planParts() {
+  // Automatic: as few clips as possible, none longer than the site's limit.
+  // Cuts go at the start of a story beat when one is close, so no action is split in half.
+  const dur = A.duration, max = engMax();
+  const n = S.parts === "auto" ? Math.max(1, Math.ceil(dur / max - 0.05)) : +S.parts;
+  const fits = S.parts === "auto" ? max + 0.05 : Infinity;
+  const beats = S.beats.filter(b => b.end > b.start).sort((a, b) => a.start - b.start);
+  const cands = beats.map(b => b.start).filter(t => t > 0.5 && t < dur - 0.5);
+  const cuts = [];
+  for (let k = 1; k < n; k++) {
+    const prev = cuts.length ? cuts[cuts.length - 1] : 0, left = n - k;
+    const share = (dur - prev) / (left + 1), target = prev + share;   // an equal share of what is left
+    const ok = cands.filter(t => t - prev >= share * 0.75 && t - prev <= fits && dur - t <= fits * left);
+    let best = ok.length ? ok.reduce((a, b) => Math.abs(b - target) < Math.abs(a - target) ? b : a) : target;
+    if (Math.abs(best - target) > share * 0.25) best = target;
+    cuts.push(+best.toFixed(1));
+  }
+  const edges = [0, ...cuts, dur];
+  return edges.slice(0, -1).map((s, i) => ({
+    start: s, end: edges[i + 1],
+    beats: beats.filter(b => { const mid = (b.start + b.end) / 2; return mid >= s && mid < edges[i + 1]; }),
+  }));
+}
+function picPrompt(which) {
+  const desc = (which === "start" ? S.start : S.end).trim();
+  return [
+    "Use the attached image ONLY as a reference for the composition, camera angle, framing and the characters' poses. Do not copy its characters, colours or style.",
+    "Create a new image: " + sentence(S.style),
+    charsText(),
+    S.setting.trim() && sentence("Setting: " + S.setting),
+    desc ? sentence(desc) : "Same poses, expressions and positions as in the reference image, but with these new characters.",
+    which === "end" ? "Keep the characters exactly as they look in the other attached picture (picture 1)." : "",
+    `Aspect ratio ${clipShape()}. No text, no watermark.`,
+  ].filter(Boolean).join("\n");
+}
+function clipPrompt(part) {
+  const words = ["First", "Then", "After that", "Next"];
+  const texts = part.beats.map(b => b.text.trim()).filter(Boolean);
+  let action;
+  if (!texts.length) action = "[Describe what happens here in the Story step]";
+  else if (texts.length === 1) action = sentence(cap1(texts[0]));
+  else action = texts.map((t, j) => j === texts.length - 1 ? `Finally, ${sentence(low1(t))}`
+    : `${words[Math.min(j, words.length - 1)]}, ${sentence(low1(t))}`).join(" ");
+  return [sentence(S.style), charsText(), S.setting.trim() && sentence("Setting: " + S.setting),
+          S.camera.trim() && sentence("Camera: " + S.camera), action,
+          "Smooth, gentle, natural motion. The characters keep exactly the same look the whole time."]
+    .filter(Boolean).join("\n");
+}
+// Seconds to set on the video site: the part's length rounded up (a little too long is
+// trimmed to fit at the end; too short would have to be slowed down).
+// A part a fraction over the limit (from rounding) is made at the limit; the app's
+// "match the original's length" option speeds it up by that tiny amount.
+function clipSeconds(p) {
+  const len = p.end - p.start, max = engMax();
+  if (len > max && len <= max + 0.35) return max;
+  return Math.max(3, Math.ceil(len - 0.05));
+}
+function buildTasks() {
+  const base = `/remakes/${A.id}/`, hf = base + "hf/", shape = clipShape(), parts = planParts(), n = parts.length;
+  const eng = ENGINES[S.engine] || {}, short = (eng.label || "").split(":")[0];
+  const pics = ["ChatGPT", "https://chatgpt.com"], gem = ["Gemini", "https://gemini.google.com"];
+  const pic = k => MADE.pictures[k] ? `${hf}picture${k}.png?t=${MADE.pictures[k]}` : null;
+  const tasks = [
+    {key: "pic1", kind: "pic", n: "1", title: "Picture 1: the first frame", where: "ChatGPT or Gemini",
+     ref: pic("1") || base + A.files.start, refLabel: pic("1") ? "Your picture 1" : "Match this pose",
+     steps: [`Attach the reference picture: <a href="${base + A.files.start}" download="start_frame.jpg">start_frame.jpg</a>`,
+             "Paste the prompt and send", "Make 2–3, save the best and <b>add it here</b>"],
+     tags: [], prompt: picPrompt("start"), links: [pics, gem], made: !!MADE.pictures["1"]},
+    {key: "pic2", kind: "pic", n: "2", title: "Picture 2: the last frame", where: "ChatGPT or Gemini",
+     ref: pic("2") || base + A.files.end, refLabel: pic("2") ? "Your picture 2" : "Match this pose",
+     steps: [`Attach <a href="${base + A.files.end}" download="end_frame.jpg">end_frame.jpg</a> and your picture 1`,
+             "Paste the prompt and send", "Save the best and <b>add it here</b>",
+             eng.end_frame ? "The last clip ends exactly on this picture" : `Optional: ${short} doesn't use an end picture`],
+     tags: [], prompt: picPrompt("end"), links: [pics, gem], made: !!MADE.pictures["2"]},
+  ];
+  parts.forEach((p, i) => {
+    const last = i === n - 1, m = MADE.clips[i];
+    const steps = [i === 0 ? "Starts from <b>picture 1</b>" : `Starts where <b>clip ${i}</b> ends (the app does this for you)`];
+    if (last && eng.end_frame) steps.push(MADE.pictures["2"] ? "Ends on <b>picture 2</b>" : "Add picture 2 to make it end on the right pose");
+    tasks.push({key: `clip${i + 1}of${n}`, kind: "clip", i, title: n === 1 ? "The video clip" : `Clip ${i + 1} of ${n}`,
+      where: `${short}, free`, ref: base + nearestFrame((p.start + p.end) / 2).file,
+      refLabel: `${fmt(p.start)}–${fmt(p.end)} s of the original`, steps,
+      tags: [`${clipSeconds(p)} seconds`, `Ratio ${shape}`], prompt: clipPrompt(p), neg: true,
+      made: !!m && !isStale(i), video: m ? `${hf}clip${i}.mp4?t=${m.t}` : null, stale: isStale(i)});
+  });
+  return tasks;
+}
+// A clip no longer joins up when what it started from was made again after it.
+function isStale(i) {
+  const m = MADE.clips[i];
+  if (!m) return false;
+  if (i === 0) return (MADE.pictures["1"] || 0) > m.t;
+  const prev = MADE.clips[i - 1];
+  return !prev || prev.t !== m.base;
+}
+function clipCard(t) {
+  const job = HFJOBS[t.i], busy = !!(job && !job.error), anyBusy = MAKING_ALL || Object.values(HFJOBS).some(j => !j.error);
+  let status = "";
+  if (busy) status = `<div class="hfrun"><span class="spin"></span><span data-job="${t.i}">${esc(job.msg)}</span>
+      <b data-since="${job.since}">0:00</b></div>`;
+  else if (job && job.error) status = `<p class="err">${esc(job.error)}</p>`;
+  if (t.video && !busy) status += `<video class="hfvid" controls preload="metadata" src="${t.video}"></video>`;
+  if (t.stale && !busy) status += `<p class="hint warn">${t.i === 0 ? "Picture 1 changed after this clip was made."
+      : `Clip ${t.i} was made again, so this clip no longer joins it smoothly.`} Make it again.</p>`;
+  const label = t.video ? "Make it again" : "Make this clip";
+  return `<div class="acts">
+      <button class="btn ${t.video && !t.stale ? "" : "primary"} small" data-act="makeClip" data-i="${t.i}" ${anyBusy ? "disabled" : ""}>${icon(t.video ? "refresh" : "wand")}${label}</button>
+      <button class="btn small ghost" data-act="copy" data-k="${t.k}">${icon("copy")}Copy prompt</button>
+    </div>${status}`;
+}
+function renderTasks() {
+  const tasks = buildTasks(), plan = planParts(), parts = plan.length, max = engMax();
+  const tooLong = plan.filter(p => clipSeconds(p) > max).length;
+  $("partsHint").textContent = tooLong
+    ? `${fmt(A.duration)} s video in ${parts} clip${parts > 1 ? "s" : ""}: ${tooLong === parts ? "each" : tooLong} is longer than ${max} s, the most this model makes. Choose Automatic, or more clips.`
+    : `${fmt(A.duration)} s video, so ${parts} clip${parts > 1 ? "s" : ""} of up to ${max} s. Each clip starts where the one before ends.`;
+  $("partsHint").classList.toggle("warn", !!tooLong);
+  const open = new Set([...document.querySelectorAll("#tasks details[open]")].map(d => d.dataset.k));
+  const isDone = t => t.made || (t.kind === "pic" && !!S.done[t.key]);
+  const done = tasks.filter(isDone).length;
+  $("doneTxt").textContent = `${done} of ${tasks.length} done`;
+  setBar("doneBar", done / tasks.length * 100);
+  const todo = tasks.filter(t => t.kind === "clip" && !t.made).length;
+  const anyBusy = MAKING_ALL || Object.values(HFJOBS).some(j => !j.error);
+  $("makeAllBtn").disabled = anyBusy || !todo;
+  $("makeAllHint").textContent = !MADE.pictures["1"] ? "Add picture 1 first."
+    : todo > 1 ? `Makes the ${todo === parts ? "" : "remaining "}${todo} clips one after another. Usually 30 s to 2 min each.`
+    : todo ? `Makes the ${todo === parts ? "" : "last "}clip. Usually 30 s to 2 min.`
+    : "All clips are made. Go to Finish.";
+  PROMPTS = [];
+  $("tasks").innerHTML = tasks.map(t => {
+    const k = t.k = PROMPTS.push(t.prompt) - 1, ok = isDone(t);
+    const neg = t.neg ? `<button class="btn small ghost" data-act="copy" data-k="${PROMPTS.push(S.negative) - 1}">${icon("copy")}Copy negative prompt</button>` : "";
+    const tick = t.kind === "pic"
+      ? `<button class="tick" data-act="tick" data-key="${t.key}" title="${ok ? "Mark as not done" : "Mark as done"}" aria-pressed="${ok}">${icon("check")}</button>`
+      : `<span class="tick" aria-hidden="true">${icon("check")}</span>`;
+    const acts = t.kind === "pic" ? `<div class="acts">
+        <label class="btn ${t.made ? "" : "primary"} small">${icon("upload")}${t.made ? "Change picture" : `Add picture ${t.n}`}<input type="file" accept="image/*" hidden data-pic="${t.n}"></label>
+        <button class="btn small ghost" data-act="copy" data-k="${k}">${icon("copy")}Copy prompt</button>
+        ${t.links.map(([l, u]) => `<a class="btn small ghost" href="${u}" target="_blank" rel="noopener">${l}${icon("external")}</a>`).join("")}
+      </div>` : clipCard(t);
+    return `<article class="task${ok ? " done" : ""}${t.made ? " keep" : ""}" data-key="${t.key}">
+      ${tick}
+      <div>
+        <div class="thead"><h3>${t.title}</h3><span class="where">${t.where}</span></div>
+        <div class="tcontent">
+          ${t.tags.length ? `<div class="tags">${t.tags.map(x => `<span class="tag">${x}</span>`).join("")}</div>` : ""}
+          <ol class="howto">${t.steps.map(s => `<li>${s}</li>`).join("")}</ol>
+          ${acts}
+          <details class="ptext" data-k="${t.key}" ${open.has(t.key) ? "open" : ""}><summary>Show the prompt</summary><pre class="prompt">${esc(t.prompt)}</pre>${neg}</details>
+        </div>
+      </div>
+      <figure class="tref"><img src="${t.ref}" alt=""><figcaption>${t.refLabel}</figcaption></figure>
+    </article>`;
+  }).join("");
+  tickTimers();
+}
+function tickTimers() {
+  document.querySelectorAll("[data-since]").forEach(el => {
+    const s = Math.max(0, Math.round((Date.now() - +el.dataset.since) / 1000));
+    el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  });
+}
+setInterval(tickTimers, 1000);
+
+// ------------------------------------------------------------------ Hugging Face
+async function uploadPicture(n, f) {
+  if (!f) return;
+  if (!/^image\//.test(f.type)) return toast("That file isn't a picture");
+  const fd = new FormData(); fd.append("picture", f);
+  const r = await fetch(`/api/remake/${A.id}/picture/${n}`, {method: "POST", body: fd}).then(r => r.json()).catch(() => ({error: "Couldn't reach the app."}));
+  if (r.error) return toast(r.error);
+  MADE = r; renderTasks(); toast(`Picture ${n} added`);
+}
+async function makeClip(i) {
+  const parts = planParts(), n = parts.length, p = parts[i], eng = ENGINES[S.engine], rid = A.id;
+  if (i === 0 && !MADE.pictures["1"]) { toast("Add picture 1 first"); return false; }
+  if (i > 0 && !MADE.clips[i - 1]) { toast(`Make clip ${i} first`); return false; }
+  HFJOBS[i] = {msg: "Starting", since: Date.now()}; renderTasks();
+  const body = {engine: S.engine, prompt: clipPrompt(p), negative: S.negative, seconds: clipSeconds(p), shape: clipShape(),
+                use_end: i === n - 1 && !!eng.end_frame && !!MADE.pictures["2"]};
+  let r;
+  try { r = await fetch(`/api/remake/${rid}/hfclip/${i}`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).then(r => r.json()); }
+  catch { r = {error: "Couldn't reach the app. Is its black window still open?"}; }
+  if (r.error) { HFJOBS[i] = {error: r.error}; renderTasks(); return false; }
+  for (;;) {
+    await sleep(2000);
+    if (!A || A.id !== rid) return false;
+    let j;
+    try { j = await fetch("/api/status/" + r.job_id).then(r => r.json()); } catch { continue; }
+    if (j.status === "running") {
+      HFJOBS[i].msg = j.progress;
+      const el = document.querySelector(`[data-job="${i}"]`);
+      if (el) el.textContent = j.progress;
+      continue;
+    }
+    if (j.status === "done") {
+      MADE = j.result; delete HFJOBS[i];
+      if (CLIPS[i] && CLIPS[i].hf) { URL.revokeObjectURL(INFO[i].url); CLIPS[i] = undefined; INFO[i] = undefined; }
+      renderTasks(); toast(`Clip ${i + 1} is ready`);
+      return true;
+    }
+    HFJOBS[i] = {error: j.error || "Something went wrong. Try again."}; renderTasks();
+    return false;
+  }
+}
+async function makeAll() {
+  MAKING_ALL = true; renderTasks();
+  try {
+    const n = planParts().length;
+    for (let i = 0; i < n; i++) {
+      if (MADE.clips[i] && !isStale(i)) continue;
+      if (!(await makeClip(i))) break;
+    }
+  } finally { MAKING_ALL = false; renderTasks(); }
+}
+// Step 5: put the clips made on Hugging Face into the empty slots.
+async function loadMadeClips() {
+  const n = planParts().length, rid = A.id;
+  for (let i = 0; i < n; i++) {
+    const m = MADE.clips[i];
+    if (!m || CLIPS[i]) continue;
+    const b = await fetch(`/remakes/${rid}/hf/clip${i}.mp4?t=${m.t}`).then(r => r.ok ? r.blob() : null).catch(() => null);
+    if (!b || !A || A.id !== rid || CLIPS[i]) continue;
+    const f = new File([b], `clip${i + 1} (Hugging Face).mp4`, {type: "video/mp4"});
+    f.hf = m.t;
+    setClip(i, f);
+  }
+}
+async function openSettings() {
+  const r = await fetch("/api/settings").then(r => r.json()).catch(() => ({}));
+  $("hfToken").value = ""; $("hfToken").placeholder = r.has_token ? "Saved. Paste a new one to replace it" : "hf_...";
+  $("settingsDlg").showModal();
+}
+async function saveSettings() {
+  const r = await fetch("/api/settings", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({hf_token: $("hfToken").value.trim()})}).then(r => r.json()).catch(() => null);
+  $("settingsDlg").close();
+  if (!r) return toast("Couldn't save");
+  renderTokenPill(r.has_token); toast(r.has_token ? "Token saved" : "Token removed");
+}
+function renderTokenPill(has) {
+  $("tokenPill").textContent = has ? "Hugging Face token set" : "Free, no account";
+  $("tokenPill").classList.toggle("ok", !!has);
+}
+
+// ------------------------------------------------------------------ step 5
+function renderSlots() {
+  const n = planParts().length, count = Math.max(n + 1, CLIPS.length);
+  $("slots").innerHTML = Array.from({length: count}, (_, i) => {
+    const f = CLIPS[i], info = INFO[i], extra = i >= n;
+    const title = extra ? "Extra clip (optional)" : n === 1 ? "Your clip" : `Clip ${i + 1}`;
+    return `<label class="slot${f ? " has" : ""}${extra && !f ? " opt" : ""}" data-slot="${i}">
+      <input type="file" accept="video/*" hidden data-slot="${i}">
+      <span class="sn">${f ? icon("check") : icon(extra ? "plus" : "film")}</span>
+      <span class="st"><b>${title}</b><small>${f ? esc(f.name) + (info && info.d ? ` · ${fmt(info.d)} s` : "") : "Drop it here or click"}</small></span>
+      ${f ? `<button class="icon-btn" data-act="rmClip" data-i="${i}" title="Remove clip">${icon("x")}</button>` : ""}
+    </label>`;
+  }).join("");
+}
+function setClip(i, f) {
+  if (!f) return;
+  if (!/^video\//.test(f.type) && !/\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name)) return toast("That file isn't a video");
+  if (INFO[i]) URL.revokeObjectURL(INFO[i].url);
+  const url = URL.createObjectURL(f);
+  CLIPS[i] = f; INFO[i] = {url};
+  const v = document.createElement("video");
+  v.preload = "metadata"; v.muted = true; v.src = url;
+  v.onloadedmetadata = () => { if (INFO[i] && INFO[i].url === url) { INFO[i] = {url, d: v.duration, w: v.videoWidth, h: v.videoHeight}; renderSlots(); renderPreview(); } };
+  clearResult(); renderSlots(); renderPreview();
+}
+function removeClip(i) {
+  if (INFO[i]) URL.revokeObjectURL(INFO[i].url);
+  CLIPS[i] = undefined; INFO[i] = undefined;
+  while (CLIPS.length && !CLIPS[CLIPS.length - 1]) { CLIPS.pop(); INFO.pop(); }
+  clearResult(); renderSlots(); renderPreview();
+}
+function renderSound() {
+  $("soundSeg").querySelectorAll("button").forEach(b => {
+    b.classList.toggle("on", b.dataset.v === S.sound);
+    b.disabled = b.dataset.v === "original" && !A.has_audio;
+  });
+  $("musicBox").classList.toggle("hidden", S.sound !== "music");
+  $("soundHint").textContent = {
+    none: "A silent video. Add a trending sound inside TikTok or Instagram when you post: it usually reaches more people.",
+    original: "Uses the original video's sound. Apps may mute it if the sound belongs to someone else.",
+    music: "Choose a music file from your computer.",
+  }[S.sound];
+}
+function clearResult() {
+  if (!RESULT) return;
+  RESULT = null; $("doneBox").classList.add("hidden");
+}
+async function makeVideo() {
+  const files = CLIPS.filter(Boolean);
+  if (!files.length) return toast("Add the clip you made first");
+  if (S.sound === "music" && !$("music").files[0]) return toast("Choose a music file, or pick another sound option");
+  const fd = new FormData();
+  files.forEach((f, j) => fd.append("clip" + j, f));
+  if (S.sound === "music") fd.append("music", $("music").files[0]);
+  fd.append("options", JSON.stringify({caption: S.caption, caption_size: S.capsize, caption_color: S.capcolor, layout: S.layout,
+    sound: S.sound, music_volume: S.volume, match_length: S.match, keep_audio: S.keep}));
+  $("go").disabled = true; $("rerr").classList.add("hidden"); $("doneBox").classList.add("hidden");
+  $("renderBox").classList.remove("hidden"); $("rlog").textContent = ""; setBar("rbar", 6); $("rmsg").textContent = "Sending your clips…";
+  let r;
+  try { r = await fetch(`/api/remake/${A.id}/compose`, {method: "POST", body: fd}).then(r => r.json()); }
+  catch { r = {error: "Couldn't reach the app. Is its black window still open?"}; }
+  if (r.error) return renderFailed(r.error);
+  const stages = [["preparing", 25, "Preparing your clips"], ["joining", 50, "Joining the clips"],
+                  ["matching", 62, "Matching the original's length"], ["adding caption", 80, "Adding the caption and sound"]];
+  for (;;) {
+    await sleep(1000);
+    let j;
+    try { j = await fetch("/api/status/" + r.job_id).then(r => r.json()); } catch { continue; }
+    const log = j.log || [];
+    $("rlog").textContent = log.join("\n");
+    const st = stages.filter(([w]) => log.some(l => l.includes(w))).pop();
+    if (st) { setBar("rbar", st[1]); $("rmsg").textContent = st[2] + "…"; }
+    if (j.status === "running") continue;
+    if (!j.result) return renderFailed((log[log.length - 1] || "Something went wrong.").replace(/^ERROR:\s*/, ""));
+    setBar("rbar", 100);
+    RESULT = j.result;
+    $("go").disabled = false; $("renderBox").classList.add("hidden");
+    $("dlBtn").href = RESULT; $("dlBtn").download = RESULT.split("/").pop();
+    $("doneBox").classList.remove("hidden");
+    renderPreview(); toast("Your video is ready");
+    $("doneBox").scrollIntoView({behavior: "smooth", block: "center"});
+    return;
+  }
+}
+function renderFailed(msg) {
+  $("go").disabled = false; $("renderBox").classList.add("hidden");
+  $("rerr").textContent = msg; $("rerr").classList.remove("hidden");
+}
+
+// ------------------------------------------------------------------ phone preview
+function renderPreview() {
+  const scr = $("screen"), pc = $("pcap");
+  if (!A) {
+    scr.dataset.mode = "empty";
+    scr.innerHTML = `<div class="empty-ph"><svg viewBox="0 0 84 84" aria-hidden="true">
+      <circle cx="42" cy="42" r="30" fill="#2a2420" stroke="#5a4e45" stroke-width="3"/><path d="M36 30v24l19-12z" fill="#ff7656"/></svg>
+      Your video shows up here</div>`;
+    pc.textContent = "Preview";
+    return;
+  }
+  if (cur < 5) {
+    if (scr.dataset.mode !== "orig") { scr.dataset.mode = "orig"; scr.innerHTML = ""; scr.appendChild(ORIG); }
+    pc.textContent = "The original video";
+    return;
+  }
+  ORIG.pause();
+  if (RESULT) {
+    if (scr.dataset.mode !== "result:" + RESULT) {
+      scr.dataset.mode = "result:" + RESULT;
+      scr.innerHTML = `<video src="${esc(RESULT)}" controls autoplay playsinline></video>`;
+    }
+    pc.textContent = "Your finished video";
+    return;
+  }
+  const clip = INFO.find(x => x && x.url), key = "layout:" + (clip ? clip.url : "none");
+  if (scr.dataset.mode !== key) {
+    scr.dataset.mode = key;
+    scr.innerHTML = (clip ? `<video class="pic" src="${clip.url}" muted loop autoplay playsinline></video>`
+      : `<img class="pic dim" src="/remakes/${A.id}/${A.files.start}" alt=""><span class="slotnote">Your clip goes here</span>`) + `<div class="cap"></div>`;
+  }
+  const k = (scr.clientWidth || 264) / 1080, L = A.layout;
+  const layout = S.layout === "same" ? (L.type === "fill" ? "fill" : "letterbox") : S.layout;
+  const sized = INFO.find(x => x && x.w), ar = sized ? sized.w / sized.h : 16 / 9;
+  const vh = Math.min(1920, Math.round(1080 / ar));
+  const cy = S.layout === "same" && L.type === "letterbox" ? (L.top + L.bottom) / 2 : 0.5;
+  const top = layout === "fill" ? 0 : Math.min(1920 - vh, Math.max(0, Math.round(cy * 1920 - vh / 2)));
+  const h = layout === "fill" ? 1920 : vh;
+  const pic = scr.querySelector(".pic"), note = scr.querySelector(".slotnote"), cap = scr.querySelector(".cap");
+  pic.style.top = top * k + "px"; pic.style.height = h * k + "px";
+  if (note) note.style.top = (top + h / 2) * k + "px";
+  const capY = S.layout === "same" && L.caption ? (L.caption.top + L.caption.bottom) / 2 * 1920 : null;
+  const ref = layout === "fill" ? 260 : top;
+  cap.style.top = (capY != null ? capY : ref - 30) * k + "px";
+  cap.style.transform = capY != null ? "translate(-50%, -50%)" : "translate(-50%, -100%)";
+  cap.style.width = (1080 - 140) * k + "px";
+  cap.style.fontSize = (+S.capsize || 52) * k + "px";
+  cap.style.color = S.capcolor;
+  cap.textContent = S.caption.trim() || "Your caption appears here";
+  cap.classList.toggle("ph", !S.caption.trim());
+  pc.textContent = clip ? "Preview of your video" : "Preview of your layout";
+}
+
+// ------------------------------------------------------------------ events
+FIELDS.forEach(k => $(k).addEventListener("input", () => {
+  if (!S) return;
+  S[k] = $(k).value;
+  if (k === "capsize") $("capsizeVal").textContent = S.capsize;
+  if (k === "volume") $("volumeVal").textContent = Math.round(S.volume * 100) + "%";
+  if (k === "style") renderStyleSeg();
+  if (k === "setting") renderChips();
+  if (k === "engine") localStorage.setItem("engine", S.engine);
+  if (k === "parts" || k === "engine") { renderTasks(); renderSlots(); }
+  if (FINISH.includes(k)) { clearResult(); renderPreview(); }
+  save();
+}));
+["match", "keep"].forEach(k => $(k).addEventListener("change", () => { S[k] = $(k).checked; clearResult(); save(); }));
+$("aiAnswer").addEventListener("paste", () => setTimeout(fillFromAnswer, 0));
+$("aiAnswer").addEventListener("change", fillFromAnswer);
+$("videoFile").addEventListener("change", e => pickFile(e.target.files[0]));
+$("emojis").innerHTML = EMOJIS.map(e => `<button type="button" data-act="emoji" data-e="${e}" aria-label="Add ${e}">${e}</button>`).join("");
+
+document.addEventListener("change", e => {
+  if (e.target.matches("input[data-slot]")) { setClip(+e.target.dataset.slot, e.target.files[0]); e.target.value = ""; }
+  if (e.target.matches("input[data-pic]")) { uploadPicture(e.target.dataset.pic, e.target.files[0]); e.target.value = ""; }
+});
+document.addEventListener("dragover", e => {
+  e.preventDefault();
+  const z = e.target.closest(".slot, .drop");
+  document.querySelectorAll(".over").forEach(o => o !== z && o.classList.remove("over"));
+  if (z) z.classList.add("over");
+});
+document.addEventListener("dragleave", e => {
+  const z = e.target.closest(".slot, .drop");
+  if (z && !z.contains(e.relatedTarget)) z.classList.remove("over");
+});
+document.addEventListener("drop", e => {
+  e.preventDefault();
+  const z = e.target.closest(".slot, .drop"), f = e.dataTransfer.files[0];
+  document.querySelectorAll(".over").forEach(o => o.classList.remove("over"));
+  if (!z || !f) return;
+  if (z.classList.contains("drop")) pickFile(f); else setClip(+z.dataset.slot, f);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.matches(".rcard")) openRemake(e.target.dataset.id);
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest("#recentsMenu")) $("recentsMenu").open = false;
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.dataset.act, i = +b.dataset.i;
+  if (["rmClip", "del"].includes(act)) { e.preventDefault(); e.stopPropagation(); }
+  switch (act) {
+    case "go": go(+b.dataset.step); break;
+    case "next": go(Math.min(5, cur + 1)); break;
+    case "back": go(Math.max(1, cur - 1)); break;
+    case "new": newRemake(); break;
+    case "open": openRemake(b.dataset.id); break;
+    case "del": deleteRemake(b.dataset.id); break;
+    case "seek": seek(b.dataset.t); break;
+    case "addChar": S.chars.push({name: "", role: "", look: ""}); renderChars(); save(); break;
+    case "rmChar": S.chars.splice(i, 1); renderChars(); save(); break;
+    case "saveSet": saveSet(); break;
+    case "loadSet": {
+      const d = SETS[b.dataset.name];
+      if (!d) break;
+      Object.assign(S, clone(d)); normalise();
+      FIELDS.forEach(k => { $(k).value = S[k] ?? ""; });
+      renderChars(); renderChips(); renderStyleSeg(); save(); toast(`Loaded "${b.dataset.name}"`);
+      break;
+    }
+    case "place": S.setting = PLACES[i][1]; $("setting").value = S.setting; renderChips(); save(); break;
+    case "style": S.style = STYLES[i][1]; $("style").value = S.style; renderStyleSeg(); save(); break;
+    case "copyHelper": copyText(helperPrompt(), "Instructions copied. Now paste them into Gemini"); break;
+    case "addBeat": {
+      const last = S.beats[S.beats.length - 1], s = last ? last.end : 0;
+      S.beats.push({start: s, end: Math.min(A.duration, +(s + 3).toFixed(1)), text: ""}); renderBeats(); save();
+      break;
+    }
+    case "rmBeat": S.beats.splice(i, 1); renderBeats(); save(); break;
+    case "copy": copyText(PROMPTS[+b.dataset.k], "Prompt copied"); break;
+    case "tick": S.done[b.dataset.key] = !S.done[b.dataset.key]; renderTasks(); save(); break;
+    case "rmClip": removeClip(i); break;
+    case "emoji": {
+      const ta = $("caption"), p = ta.selectionStart ?? ta.value.length;
+      ta.value = ta.value.slice(0, p) + b.dataset.e + ta.value.slice(ta.selectionEnd ?? p);
+      ta.dispatchEvent(new Event("input")); ta.focus();
+      break;
+    }
+    case "sound": if (!b.disabled) { S.sound = b.dataset.v; renderSound(); clearResult(); save(); } break;
+    case "make": makeVideo(); break;
+    case "makeClip": makeClip(i); break;
+    case "makeAll": makeAll(); break;
+    case "settings": openSettings(); break;
+    case "closeSettings": $("settingsDlg").close(); break;
+    case "saveSettings": saveSettings(); break;
+    case "reveal": fetch("/api/reveal", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({path: RESULT})}); break;
+  }
+});
+window.addEventListener("resize", () => { if (cur === 5 && !RESULT) renderPreview(); });
+
+// ------------------------------------------------------------------ start
+(async () => {
+  ENGINES = await fetch("/api/engines").then(r => r.json()).catch(() => ({}));
+  $("engine").innerHTML = Object.entries(ENGINES).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join("");
+  fetch("/api/settings").then(r => r.json()).then(r => renderTokenPill(r.has_token)).catch(() => {});
+  go(1);
+  await Promise.all([loadRecents(), loadSets()]);
+  const last = localStorage.getItem("lastRemake");
+  if (last && RECENTS.some(x => x.id === last)) openRemake(last);
+})();
+</script>
+</body>
+</html>
